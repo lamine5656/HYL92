@@ -150,8 +150,9 @@ static PayloadList find_autostart_payloads(void) {
 
 void bootstrap_payload_autostart(void) {
   if (!elfldr_remote_onion_available()) {
+    /* Log only: the boot screen keeps the single HyperHEN verdict toast, and
+     * a failed payload load below still reports itself. */
     LOG_WARN("Skipping user payload autostart: private elfldr :9020 unavailable");
-    bootstrap_notify("notify.payload.autostart_skipped");
     return;
   }
 

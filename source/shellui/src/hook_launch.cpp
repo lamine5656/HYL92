@@ -39,7 +39,8 @@ int LaunchApp(MonoString* titleId, uint64_t* args, int argsSize, LaunchAppParam 
    }
 #endif
   LOG_DEBUG("LaunchApp called with titleId: %s, argsSize: %d, param->size: %d", mono_string_to_utf8(titleId), argsSize, param->size);
-  notify("notify.app.launching", mono_string_to_utf8(titleId));
+  /* No launch chatter toast: the boot verdict owns the only HyperHEN toast.
+   * A failed launch below still says so. */
 
   unsigned int ret = LaunchApp_orig(titleId, args, argsSize, param);
   if (ret < 0) {
@@ -48,8 +49,6 @@ int LaunchApp(MonoString* titleId, uint64_t* args, int argsSize, LaunchAppParam 
   }
 
   app_launched = true;
-
-  notify("notify.app.launch_returned", ret);
 
   save_appid(ret, ONION_SYSTEM_TMP_APP_LAUNCHED);
   return ret;
