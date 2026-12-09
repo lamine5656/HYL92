@@ -4,6 +4,9 @@ name: nightly-build
 on:
   push:
     branches: [dev]
+    # A version tag builds the same tree and publishes a stable release
+    # instead of the rolling nightly prerelease.
+    tags: ['v*']
   workflow_dispatch:
 
 concurrency:
@@ -168,27 +171,30 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Publish rolling nightly-build release
+      - name: Publish release
         uses: ncipollo/release-action@v1
         with:
           token: ${{ github.token }}
-          tag: nightly
-          name: nightly-build
+          tag: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'nightly' }}
+          name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'nightly-build' }}
           commit: ${{ github.sha }}
           allowUpdates: true
           replacesArtifacts: true
           removeArtifacts: true
-          prerelease: true
-          makeLatest: false
+          prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+          makeLatest: ${{ startsWith(github.ref, 'refs/tags/v') }}
           artifacts: dist/HyperHEN.elf,dist/BUILD_INFO.txt,dist/SHA256SUMS
           body: |
-            Rolling **nightly-build** from `dev`.
+            HyperHEN `${{ github.ref_name }}` build.
 
-            - Branch: `${{ github.ref_name }}`
+            - Ref: `${{ github.ref_name }}`
             - Commit: `${{ github.sha }}`
             - Build type: Release
 
-            Download `HyperHEN.elf`. This is not a tagged stable release.
+            Download `HyperHEN.elf` and send it to your payload loader on
+            port 9021, or use `download0-HyperHEN.zip` for the YouTube (Y2JB)
+            entry point. A `nightly` tag is a rolling prerelease; a `v*` tag is
+            a stable release.
 
   # Boot HyperHEN straight from the YouTube (Y2JB) entry point: replaces the
   # Payload Manager stage of the itsPLK autoloader with this nightly ELF and
@@ -269,7 +275,8 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Attach image to nightly release
+      - name: Attach image to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload nightly download0-HyperHEN.zip --clobber
+          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'nightly' }}
+        run: gh release upload "$RELEASE_TAG" download0-HyperHEN.zip --clobber
