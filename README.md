@@ -146,6 +146,29 @@ loader, and preserves the plugin ID as the spawned process name. The existing
 start, stop, reload, delete, and next-boot auto-start controls apply to both
 formats.
 
+### Per-title plugin autoload (`plugins.ini`)
+
+Drop a `plugins.ini` next to the other HyperHEN files and one plugin set loads
+per game, the layout nexHEN, etaHEN and GoldHEN lists already use:
+
+```ini
+[DEFAULT]                  ; every launch
+HyperHEN-FPS
+some-plugin = ?autoload
+
+[CUSA00001]                ; only when this Title ID starts
+another-plugin = 1
+```
+
+A name matches the plugin ID shown in **Toolbox → Plugins**, its descriptor
+name, its file name, or its file name without `.elf`. `[DEFAULT]` and `*`
+apply to every title. Lines without a value count as enabled; `off`, `false`,
+`no`, `0` and `disabled` turn an entry off. Read from
+`/data/HyperHEN/plugins.ini`, or `/user/data/HyperHEN/plugins.ini` when the
+first file is absent. A plugin that already runs is left alone, and nothing is
+stopped when the game exits, so a plugin shared by several titles keeps
+running. The global `.auto_start` markers keep working as before.
+
 Game-process `.prx` and `.sprx` modules remain isolated from standalone plugin
 processes. Their catalog is managed from **Toolbox → SPRX**, using
 `/data/HyperHEN/sprx/catalog.ini` with exact title-ID targeting. A structurally

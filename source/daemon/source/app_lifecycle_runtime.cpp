@@ -2,6 +2,7 @@
 
 #include "app_lifecycle_runtime.hpp"
 #include "daemon_ops.hpp"
+#include "plugin_title_autoload.hpp"
 #include "sprx_plugin_manager_runtime.hpp"
 
 #include <onion/app_lifecycle.hpp>
@@ -57,14 +58,30 @@ public:
   }
 };
 
+/* Runs last: the plugin starts go through the private loader and must not
+ * delay the AppJailbreak or SPRX work that the game needs before it runs. */
+class PluginTitleAutoloadSubscriber final
+    : public onion::lifecycle::ISubscriber {
+public:
+  int priority() const noexcept override { return 200; }
+
+  bool on_event(const onion::lifecycle::Event &event) noexcept override {
+    if (event.type == onion::lifecycle::EventType::BigAppStarted)
+      plugin_title_autoload::on_big_app_started(event.app.title_id);
+    return true;
+  }
+};
+
 struct Runtime {
   AppJailbreakLifecycleSubscriber app_jailbreak;
   SprxLifecycleSubscriber sprx;
+  PluginTitleAutoloadSubscriber plugin_autoload;
   onion::lifecycle::Dispatcher dispatcher;
 
   Runtime() : dispatcher(32) {
     (void)dispatcher.subscribe(app_jailbreak);
     (void)dispatcher.subscribe(sprx);
+    (void)dispatcher.subscribe(plugin_autoload);
   }
 };
 
